@@ -1,5 +1,7 @@
 # HyENA: An Observing System Simulation Experiment for Hypothetical ENA Imagers
 
+[![DOI](https://zenodo.org/badge/1195658951.svg)](https://doi.org/10.5281/zenodo.19324193)
+
 In this `README`: 
 - Overview of important files and subroutines used for producing synthetic ENA imagery from a MAGE run
 - Instructions for running the *HyENA* OSSE pipeline and producing some figures

@@ -1,0 +1,17 @@
+*.pbs
+# Ignore any pbs output logs of the format "runName.o#######"
+*.o[0-9]*
+*.png
+*.h5
+*.pvsm
+*.avi
+*.pro
+*images/
+*jena_skymap_test/
+*osse_files/
+*osse_files_aux/
+*__pycache__/
+*.venv/
+*.vscode/
+scripts
+gam_data

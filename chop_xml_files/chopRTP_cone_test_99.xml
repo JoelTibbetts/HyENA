@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!-- Case Study #1 -->
+<!-- 2013/03/17 07:16:00-07:30:00 -->
+<!-- Nadir-oriented equivalent of chopRTP_cone_test_125.xml -->
+<!-- SM position: (0, 0, 7) -->
+<!-- SM pointing vec: (0, 0, -1) -->
+<!-- theta = 180 deg, phi = 0 deg -->
+<!-- 1°x1° angular resolution -->
+<Kaiju>
+  <Chimp>
+    <sim runid="chopRTP_cone_test_99"/>
+    <time T0="26160.0" dt="30.0" tFin="27000.5"/>
+    <fields doMHD="T" ebfile="msphere" grType="LFM" isMPI="T"/>
+    <parallel Ri="8" Rj="8" Rk="1"/>
+    <domain dtype="LFMCYL" xSun="60.0" xTail="-100.0" yzMax="60.0"/>
+    <units uid="EARTH"/>
+    <chop grType="CONE" lookPol="180" lookAzi="0" xOff="0" yOff="0" zOff="7" x1Max="30" x1Min="0" x2Max="70" x2Min="0" x3Max="360" x3Min="0" Nx1="960" Nx2="70" Nx3="360"/>
+    <interp wgt="TSC"/>
+    <tracer epsds="0.20"/>
+    <output doTrc="F"/>
+  </Chimp>
+</Kaiju>

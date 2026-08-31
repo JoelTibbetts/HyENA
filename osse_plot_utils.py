@@ -613,6 +613,33 @@ def show_equatorial_Lshell_xyz(ax=None, labels=False, fs=6, text_angle=-75, npts
     return
 
 
+def add_nice_clock(ax, dt, clockLoc):
+    '''
+    Add a nice clock to a set of planar axes.
+    
+    Parameters:
+        ax: The Axes object to add the clock to.
+        dt: The datetime to make a clock from.
+        clockLoc: String indicating whether we want the clock at the top/bottom right/left corner. Valid values: tr, tl, br, bl.
+    '''
+    clockLoc = clockLoc.lower()
+    if clockLoc == 'tr':
+        clockXY = (0.75, 0.9)
+    elif clockLoc == 'tl':
+        clockXY = (0.025, 0.9)
+    elif clockLoc == 'br':
+        clockXY = (0.75, 0.035)
+    elif clockLoc == 'bl':
+        clockXY = (0.025, 0.035)
+    else:
+        raise ValueError('clockLoc must be tr/tl/br/bl.')
+    clockStr = "  " + round_seconds(dt).strftime("%H:%M:%S") + "\n" + dt.strftime("%m/%d/%Y")
+    # clockStr = "  " + MJD2StrSec(mjd)[:-5] + "\n" + dt.strftime("%m/%d/%Y")
+    ax.text(*clockXY, clockStr, color='k', fontsize='medium', transform=ax.transAxes, 
+            family='monospace', bbox=dict(boxstyle="round", fc='lightgrey'))
+    return
+
+
 '''Diagnostic routines for planar plots
 '''
 

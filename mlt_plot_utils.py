@@ -569,10 +569,16 @@ def plot_slices_from_tracking_df(df: pd.DataFrame, osse_fin, debug=False,
 
     dt = df.index[step]
     mlt_ena = df.iloc[step].loc['ena_mlt']
-    mlt_dip = df.iloc[step].loc['dip_mlt']
+    try:
+        mlt_dip = df.iloc[step].loc['dip_mlt']
+    except KeyError:
+        mlt_dip = np.nan
     mlt_mhd = df.iloc[step].loc['mhd_mlt']
     r_ena = df.iloc[step].loc['ena_r']
-    r_dip = df.iloc[step].loc['dip_r']
+    try:
+        r_dip = df.iloc[step].loc['dip_r']
+    except KeyError:
+        r_dip = np.nan
     r_mhd = df.iloc[step].loc['mhd_r']
 
     # These indices will determine the slice and LOS overlay we use for this plot.

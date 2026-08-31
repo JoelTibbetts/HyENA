@@ -244,15 +244,46 @@ def read_and_plot_MHD_ratio_map(osse_fin, mage_fin, gsph_in: msph.GamsphPipe=Non
     return ax, xy_cent_int_grid, maxRatData
 
 
-def add_contours_to_MHD_map(ax, grid, map_data, clevels=None, con_cmap='cmasher:cosmic_r', 
-                            doLegend=True, inline_contour_labels=True, contour_fs=5):
+def add_contours_to_MHD_map(ax, grid, map_data, c_max=None, contour_type='pct', clevels=None, 
+                            con_cmap='cmasher:cosmic_r', doLegend=True, inline_contour_labels=True, contour_fs=5):
     '''
     Hacky utility for adding contours to MHD ratio maps.
     contour_fs: Font size for inline contour labels.
     '''
     from cmap import Colormap
+    # If c_max is None, then autoscale maximum contour value.
+    # (At this point, if it hasn't been defined manually or via cap_ratio, then set automatically for this plot.)
+    if c_max is None:
+        cont_max = np.nanmax(map_data)
+    else:
+        cont_max = c_max
 
     # Time for contours.
+    # Decide what kind of contours and associated legend we want.
+    if clevels is None:
+        # Set contours to be percentages of cont_max.
+        cont_percs = np.linspace(0.2, 1.0, 5)   # Percentages of c_max to use for contours (20%-100%, every 10%)
+        perc_labels = [f'{int(perc * 100)}%' for perc in cont_percs]     # Integer percentage (N%). Replace with f'{perc:.2%}' for decimal percentage.
+        cls = cont_percs * cont_max
+        if (contour_type=='pct'):
+            clabels = dict(zip(cls, perc_labels))
+            ctitle = f'Hi:Lo MHD source ratio\n(% of max={cont_max:2.3f})'
+            legform = '{:2.3f}'
+        elif (contour_type=='exact'):
+            # Exact values on a *fixed number* of contour levels.
+            clabels = None
+            ctitle = 'Hi:Lo MHD\nsource ratio'
+            legform = '{:2.1f}'
+        else:
+            raise ValueError('contour_type must be either "pct" or "exact"')
+    else:
+        # Use user-defined clevels.
+        # NOTE: If manually setting contour levels, force "exact" contour style.
+        contour_type='exact'
+        clabels = None
+        cls = clevels
+        ctitle = 'Hi:Lo MHD\nsource ratio'
+        legform = '{:2.1f}'
     if clevels is None:
         clevels = np.linspace(0.2, 1.0, 5)  # [0.2, 1] with steps of 0.2 
         # (NOTE: no contour drawn for 0-level, but starting at 0.2 makes sure that our starting color is 0.2, and gets shown.)
@@ -266,16 +297,20 @@ def add_contours_to_MHD_map(ax, grid, map_data, clevels=None, con_cmap='cmasher:
     # Filter map_data to only include indices of non-NaN x or y coordinates (same filtering as for the grid).
     # Note: Also apply np.nan_to_num() to map_data because ax.tricontour() won't accept a z-array containing NaNs.
     CS = ax.tricontour(cartesian_triang, np.nan_to_num(np.ravel(map_data)), 
-                       levels=clevels, linewidths=0.5, cmap=Colormap(con_cmap).to_mpl())
+                       levels=cls, linewidths=0.5, cmap=Colormap(con_cmap).to_mpl())
 
     # Label contours on plot (inline with contours).
     if inline_contour_labels:
-        ax.clabel(CS, inline=False, fontsize=contour_fs, colors='w', fmt=None)   # Add labels to contours
+        ax.clabel(CS, inline=False, fontsize=contour_fs, colors='w', fmt=clabels)   # Add labels to contours
 
     # Add legend for contours.
     if doLegend:
-        artists, labels = CS.legend_elements(variable_name='', str_format='{:2.1f}'.format)
-        leg = ax.legend(artists, labels, title='Hi:Lo MHD\nsource ratio ', title_fontsize=7, framealpha=0.7, 
+        artists, labels = CS.legend_elements(variable_name='', str_format=legform.format)
+        # If we want to do "exact"-type legend, need to redefine clabels here.
+        if clabels is None:
+            clabels = labels
+        leg_labels = (perc_labels if contour_type=='pct' else clabels)  # Use "pct"-style legend labels if specified; otherwise, "exact".
+        leg = ax.legend(artists, leg_labels, title=ctitle, title_fontsize=7, framealpha=0.7, 
                         facecolor='darkslategrey', loc='upper right', fontsize='x-small', labelspacing=0.25)
         for line in leg.get_lines():
             line.set_linewidth(4.0)

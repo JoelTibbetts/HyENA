@@ -150,6 +150,11 @@ def create_command_line_parser():
         help='Use dark or light backgrounds for plots (default: %(default)s).'
     )
     parser.add_argument(
+        '-bgcolor', '-bgc', type=str, default=None,
+        help='MPL-compatible string to use for shading plot area outside of projected data on a planar map (default: %(default)s). \
+        Good colors: 0.25, 0.5.'
+    )
+    parser.add_argument(
         '-xlim', type=str, default='(-20,20)',
         help='Planar map image x-bounds in RE (default: %(default)s).'
     )
@@ -165,6 +170,14 @@ def create_command_line_parser():
         '-noText', '-nt', action='store_true', default=False,
         help='Hide diagnostic text annotations normally shown on figure (e.g., input filename, sat coordinates, sat #, geocorona type, clock) \
             (default: %(default)s).'
+    )
+    parser.add_argument(
+        '-niceClock', '-nclk', action='store_true', default=False,
+        help='Show nice clock on planar map axes (default: %(default)s).'
+    )
+    parser.add_argument(
+        '-clockLoc', '-cl', type=str, choices=('tr', 'tl', 'br', 'bl'), default='tr',
+        help='Location (top/bottom right/left) for nice clock location (default: %(default)s).'
     )
     return parser
 
@@ -433,8 +446,8 @@ def read_and_plot_planar_ratio_map(f_in, ax=None, cax=None, ratio_energy=40, ste
                                    sat_no=None, sat_pos=None, sat_att=None, sat_pm=None, 
                                    los_grid=False, map_grid=False, eq_grid=False, show_sat=False, 
                                    savefig=False, f_out=None, imgdir=None, longname=False, efirst=False, 
-                                   dpi=300, mpl_style='dark', xlim=(-40,20), ylim=(-30,30), doMask=False, 
-                                   c_max=None, doCB=True, horizCB=False, cmp=None, doText=True, debug=False):
+                                   dpi=300, mpl_style='dark', bgcolor=None, xlim=(-40,20), ylim=(-30,30), doMask=False, 
+                                   c_max=None, doCB=True, horizCB=False, cmp=None, doText=True, niceClock=False, clockLoc='tr', debug=False):
     '''
     Read in OSSE output from an HDF5 file and plot a planar-projected ratio map.
     Make a "ratio" map projected to the SM x-y plane for a single step.
@@ -546,8 +559,8 @@ def read_and_plot_planar_ratio_map(f_in, ax=None, cax=None, ratio_energy=40, ste
         # intersects the equatorial plane.
         import dipole_projection as dipl
         corner_vecs, center_vecs = calc_all_los_u_vecs(f_in)
-        corn_ts, corn_Ls, corn_rts, corn_tbads = dipl.tLr_tan_grid(corner_vecs, sat_pos, clamp_t=True)
-        cent_ts, cent_Ls, cent_rts, cent_tbads = dipl.tLr_tan_grid(center_vecs, sat_pos, clamp_t=True)
+        corn_ts, corn_Ls, corn_rts, corn_tbads = dipl.tLr_tan_grid(corner_vecs, tw_pos_sm, clamp_t=True)
+        cent_ts, cent_Ls, cent_rts, cent_tbads = dipl.tLr_tan_grid(center_vecs, tw_pos_sm, clamp_t=True)
         xy_int_grid = dipl.project_pts_from_tan_pts(corn_Ls, corn_rts)
         xy_cent_int_grid = dipl.project_pts_from_tan_pts(cent_Ls, cent_rts)
     else:
@@ -630,6 +643,14 @@ def read_and_plot_planar_ratio_map(f_in, ax=None, cax=None, ratio_energy=40, ste
         # Add equatorial SM grid elements to plot (every 2 MLT, every 4 Re, out to 20 Re)
         show_equatorial_mlt_xyz(ax=ax, labels=True)
         show_equatorial_Lshell_xyz(ax=ax, labels=True)
+
+    # Change background color if requested (e.g., '0.5' or '0.25' for a nice grey or dark grey)
+    if bgcolor is not None:
+        ax.set_facecolor(str(bgcolor))
+
+    # Add nice clock if requested (note: ignores doText)
+    if niceClock:
+        add_nice_clock(ax, dt, clockLoc)
     
     # Save plots
     if savefig:
@@ -651,8 +672,8 @@ def read_and_plot_planar_ratio_maps_capped(f_in, ratio_energy=40, n_steps=None, 
                                            sat_no=None, sat_pos=None, sat_att=None, sat_pm=None, 
                                            los_grid=False, map_grid=False, eq_grid=False, show_sat=False, 
                                            savefig=False, f_out=None, imgdir=None, longname=False, efirst=False, 
-                                           dpi=300, mpl_style='dark', xlim=(-40,20), ylim=(-30,30), doMask=False, 
-                                           cap_ratio=False, c_max=None, doCB=True, cmp=None, doText=True, debug=False):
+                                           dpi=300, mpl_style='dark', bgcolor=None, xlim=(-40,20), ylim=(-30,30), doMask=False, 
+                                           cap_ratio=False, c_max=None, doCB=True, cmp=None, doText=True, niceClock=False, clockLoc='tr', debug=False):
     '''
     Same as read_and_plot_planar_ratio_map(), but locks colorbar max for ratio plots to the max value across specified timesteps.
     Also (more importantly), plots more than just one timestep.
@@ -713,8 +734,8 @@ def read_and_plot_planar_ratio_maps_capped(f_in, ratio_energy=40, n_steps=None, 
                                        sat_no=sat_no, sat_pos=sat_pos, sat_att=sat_att, sat_pm=sat_pm, 
                                        los_grid=los_grid, map_grid=map_grid, eq_grid=eq_grid, show_sat=show_sat,
                                        savefig=savefig, f_out=f_out, imgdir=imgdir, longname=longname, efirst=efirst, 
-                                       dpi=dpi, mpl_style=mpl_style, xlim=xlim, ylim=ylim, doMask=doMask,
-                                       c_max=c_max, doCB=doCB, cmp=cmp, doText=doText, debug=debug)
+                                       dpi=dpi, mpl_style=mpl_style, bgcolor=bgcolor, xlim=xlim, ylim=ylim, doMask=doMask,
+                                       c_max=c_max, doCB=doCB, cmp=cmp, doText=doText, niceClock=niceClock, clockLoc=clockLoc, debug=debug)
     return
 
 
@@ -860,10 +881,13 @@ if __name__ == "__main__":
     show_sat = args.showsat
     dpi = args.dpi
     mpl_style = args.bgstyle
+    bgcolor = args.bgcolor
     xlim = args.xlim
     ylim = args.ylim
     doMask = args.doMask
     doText = not args.noText
+    niceClock = args.niceClock
+    clockLoc = args.clockLoc
 
     # Convert some parsed arguments to lists of floats (from strings).
     # This is a hacky way of allowing us to pass lists/arrays/tuples as command-line arguments.
@@ -902,7 +926,7 @@ if __name__ == "__main__":
                                                sat_no=sat, sat_pos=pos, sat_att=att, sat_pm=pm, 
                                                los_grid=do_los_grid, map_grid=do_map_grid, eq_grid=do_eq_grid, show_sat=show_sat, 
                                                savefig=True, f_out=f_out, imgdir=img_dir, longname=True, efirst=True, 
-                                               dpi=dpi, mpl_style=mpl_style, xlim=xlim, ylim=ylim, doMask=doMask, 
-                                               cap_ratio=cap_ratio, c_max=c_max, cmp=cmp, doText=doText)
+                                               dpi=dpi, mpl_style=mpl_style, bgcolor=bgcolor, xlim=xlim, ylim=ylim, doMask=doMask, 
+                                               cap_ratio=cap_ratio, c_max=c_max, cmp=cmp, doText=doText, niceClock=niceClock, clockLoc=clockLoc)
     
     print(f'Made a bunch of ratio plots for {f_in} in directory {img_dir}')

@@ -168,6 +168,11 @@ def create_command_line_parser():
         help='Use dark or light backgrounds for plots (default: %(default)s).'
     )
     parser.add_argument(
+        '-bgcolor', '-bgc', type=str, default=None,
+        help='MPL-compatible string to use for shading plot area outside of projected data on a planar map (default: %(default)s). \
+        Good colors: 0.25, 0.5.'
+    )
+    parser.add_argument(
         '-xlim', type=str, default='(-20,20)',
         help='Planar map image x-bounds in RE (default: %(default)s).'
     )
@@ -191,6 +196,14 @@ def create_command_line_parser():
     parser.add_argument(
         '--ncpus', type=int, metavar="ncpus", default=1,
         help='Number of threads to use when making plots for multiple timesteps (default: %(default)s).'
+    )
+    parser.add_argument(
+        '-niceClock', '-nclk', action='store_true', default=False,
+        help='Show nice clock on planar map axes (default: %(default)s).'
+    )
+    parser.add_argument(
+        '-clockLoc', '-cl', type=str, choices=('tr', 'tl', 'br', 'bl'), default='tr',
+        help='Location (top/bottom right/left) for nice clock location (default: %(default)s).'
     )
     return parser
 
@@ -488,10 +501,10 @@ def read_and_plot_ena_planar_map(f_in, ax=None, cax=None, energy=None, step=0,
                                  sat_no=None, sat_pos=None, sat_att=None, sat_pm=None, 
                                  los_grid=False, map_grid=False, eq_grid=False, show_sat=False, 
                                  savefig=False, f_out=None, imgdir=None, longname=False, efirst=False, 
-                                 dpi=300, mpl_style='dark', xlim=(-40,20), ylim=(-30,30), doMask=False,
+                                 dpi=300, mpl_style='dark', bgcolor=None, xlim=(-40,20), ylim=(-30,30), doMask=False,
                                  max_flux=None, min_flux=None, flux_pct=1, 
                                  doCB=True, horizCB=False, cmp=None, 
-                                 doLog=False, doText=True, debug=False):
+                                 doLog=False, doText=True, niceClock=False, clockLoc='tr', debug=False):
     '''
     Plot an ENA flux map (planar) for a single energy and step.
 
@@ -609,7 +622,7 @@ def read_and_plot_ena_planar_map(f_in, ax=None, cax=None, energy=None, step=0,
         figSz = (6.4, 4.8)  # (6.4, 4.8) = matplotlib default
         # Using colorbar placement logic borrowed from https://joseph-long.com/writing/colorbars/
         from mpl_toolkits.axes_grid1 import make_axes_locatable
-        fig, ax = plt.subplots(ncols=1, figsize=figSz, dpi=dpi)
+        fig, ax = plt.subplots(num=step, ncols=1, figsize=figSz, dpi=dpi)
         fig.subplots_adjust(left=0, top=0.925, bottom=0.145)
         divider = make_axes_locatable(ax)
         if doCB:
@@ -669,6 +682,14 @@ def read_and_plot_ena_planar_map(f_in, ax=None, cax=None, energy=None, step=0,
         # Add equatorial SM grid elements to plot (every 2 MLT, every 4 Re, out to 20 Re)
         show_equatorial_mlt_xyz(ax=ax, labels=True)
         show_equatorial_Lshell_xyz(ax=ax, labels=True)
+
+    # Change background color if requested (e.g., '0.5' or '0.25' for a nice grey or dark grey)
+    if bgcolor is not None:
+        ax.set_facecolor(str(bgcolor))
+
+    # Add nice clock if requested (note: ignores doText)
+    if niceClock:
+        add_nice_clock(ax, dt, clockLoc)
     
     # Save plots
     if savefig:
@@ -697,9 +718,9 @@ def read_and_plot_planar_maps(f_in, energies=None, step=0,
                               sat_no=None, sat_pos=None, sat_att=None, sat_pm=None, 
                               los_grid=False, map_grid=False, eq_grid=False, show_sat=False, 
                               savefig=False, f_out=None, imgdir=None, longname=False, efirst=False, 
-                              dpi=300, mpl_style='dark', xlim=(-40,20), ylim=(-30,30), doMask=False,
+                              dpi=300, mpl_style='dark', bgcolor=None, xlim=(-40,20), ylim=(-30,30), doMask=False,
                               max_flux=None, min_flux=None, flux_pct=1, 
-                              cmp=None, doLog=False, doText=True, debug=False):
+                              cmp=None, doLog=False, doText=True, niceClock=False, clockLoc='tr', debug=False):
     '''
     Read in OSSE output from an HDF5 file and plot a planar-projected flux map.
     Plot a planar J_ENA equatorial map for MULTIPLE energy channels (but a single step).
@@ -858,6 +879,14 @@ def read_and_plot_planar_maps(f_in, energies=None, step=0,
             # Add equatorial SM grid elements to plot (every 2 MLT, every 4 Re, out to 20 Re)
             show_equatorial_mlt_xyz(ax=ax, labels=True)
             show_equatorial_Lshell_xyz(ax=ax, labels=True)
+
+        # Change background color if requested (e.g., '0.5' or '0.25' for a nice grey or dark grey)
+        if bgcolor is not None:
+            ax.set_facecolor(str(bgcolor))
+
+        # Add nice clock if requested (note: ignores doText)
+        if niceClock:
+            add_nice_clock(ax, dt, clockLoc)
         
         # Save plots
         if savefig:
@@ -885,9 +914,9 @@ def read_and_plot_planar_maps_capped_flux(f_in, energies=None, n_steps=None,
                                           sat_no=None, sat_pos=None, sat_att=None, sat_pm=None, 
                                           los_grid=False, map_grid=False, eq_grid=False, show_sat=False, 
                                           savefig=False, f_out=None, imgdir=None, longname=False, efirst=False, 
-                                          dpi=300, mpl_style='dark', xlim=(-40,20), ylim=(-30,30), doMask=False,
+                                          dpi=300, mpl_style='dark', bgcolor=None, xlim=(-40,20), ylim=(-30,30), doMask=False,
                                           flux_pct=1, cmp=None, doLog=False, doText=True, debug=False, 
-                                          ilc=False, maxff=None, minff=None, ncpus=1):
+                                          ilc=False, maxff=None, minff=None, niceClock=False, clockLoc='tr', ncpus=1):
     '''
     Same as read_and_plot_planar_maps(), but locks colorbar for each energy channel to the max value across specified timesteps.
     NOTE: Neither min_flux nor max_flux are in this function's signature.
@@ -942,17 +971,17 @@ def read_and_plot_planar_maps_capped_flux(f_in, energies=None, n_steps=None,
                                       sat_no=sat_no, sat_pos=sat_pos, sat_att=sat_att, sat_pm=sat_pm, 
                                       los_grid=los_grid, map_grid=map_grid, eq_grid=eq_grid, show_sat=show_sat, 
                                       savefig=savefig, f_out=f_out, imgdir=imgdir, longname=longname, efirst=efirst, 
-                                      dpi=dpi, mpl_style=mpl_style, xlim=xlim, ylim=ylim, doMask=doMask,
+                                      dpi=dpi, mpl_style=mpl_style, bgcolor=bgcolor, xlim=xlim, ylim=ylim, doMask=doMask,
                                       max_flux=max_fluxes_array, min_flux=min_fluxes_array, flux_pct=flux_pct, 
-                                      cmp=cmp, doLog=doLog, doText=doText, debug=debug)
+                                      cmp=cmp, doLog=doLog, doText=doText, niceClock=niceClock, clockLoc=clockLoc, debug=debug)
     else:
         # Use multiprocessing to plot in parallel, iterating over steps.
         sIds = np.array(range(0,n_steps))
         # Make list of parallel arguments.
         ag = ((f_in,energies,stp,sat_no,sat_pos,sat_att,sat_pm,
                los_grid,map_grid,eq_grid,show_sat,savefig,f_out,imgdir,longname,efirst,
-               dpi,mpl_style,xlim,ylim,doMask,max_fluxes_array,min_fluxes_array,flux_pct,
-               cmp,doLog,doText,debug) for stp in sIds)
+               dpi,mpl_style,bgcolor,xlim,ylim,doMask,max_fluxes_array,min_fluxes_array,flux_pct,
+               cmp,doLog,doText,niceClock,clockLoc,debug) for stp in sIds)
         # Ensure we don't exceed cpu_count for whatever machine we're running on.
         n_cpus = min(int(ncpus),cpu_count(logical=False))
         print('Doing multithreading on', n_cpus, 'threads')
@@ -1008,11 +1037,14 @@ if __name__ == "__main__":
     show_sat = args.showsat
     dpi = args.dpi
     mpl_style = args.bgstyle
+    bgcolor = args.bgcolor
     xlim = args.xlim
     ylim = args.ylim
     doMask = args.doMask
     cmp = args.cmp
     doText = not args.noText
+    niceClock = args.niceClock
+    clockLoc = args.clockLoc
     ncpus = args.ncpus
 
     # Convert some parsed arguments to lists of floats (from strings).
@@ -1053,8 +1085,9 @@ if __name__ == "__main__":
                                               sat_no=sat, sat_pos=pos, sat_att=att, sat_pm=pm,
                                               los_grid=do_los_grid, map_grid=do_map_grid, eq_grid=do_eq_grid, show_sat=show_sat,
                                               savefig=True, f_out=f_out, imgdir=img_dir, longname=True, efirst=efirst,
-                                              dpi=dpi, mpl_style=mpl_style, xlim=xlim, ylim=ylim, doMask=doMask, 
+                                              dpi=dpi, mpl_style=mpl_style, bgcolor=bgcolor, xlim=xlim, ylim=ylim, doMask=doMask, 
                                               flux_pct=flux_pct, cmp=cmp, doLog=doLog, doText=doText, 
-                                              ilc=improve_log_contrast, maxff=flux_max_factor, minff=flux_min_factor, ncpus=ncpus)
+                                              ilc=improve_log_contrast, maxff=flux_max_factor, minff=flux_min_factor, 
+                                              niceClock=niceClock, clockLoc=clockLoc, ncpus=ncpus)
     
     print(f'Made a bunch of ENA flux plots for {f_in} in directory {img_dir}')
